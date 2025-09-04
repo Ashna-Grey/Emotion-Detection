@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mental Health Early-Warning System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #2c3e50;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .header p {
+            color: #7f8c8d;
+            font-size: 1.1rem;
+        }
+
+        .input-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .input-section:focus-within {
+            border-color: #667eea;
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.1);
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #2c3e50;
+            font-weight: 500;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 2px solid #e9ecef;
+            border-radius: 10px;
+            font-size: 16px;
+            resize: vertical;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 15px rgba(102, 126, 234, 0.1);
+        }
+
+        .analyze-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+        }
+
+        .analyze-btn:active {
+            transform: translateY(0);
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+            border: 1px solid #f1f3f4;
+        }
+
+        .result-card h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .wellbeing-display {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .wellbeing-score {
+            font-size: 3rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .wellbeing-score.high { color: #27ae60; }
+        .wellbeing-score.medium { color: #f39c12; }
+        .wellbeing-score.low { color: #e74c3c; }
+
+        .wellbeing-label {
+            font-size: 1.1rem;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .alert {
+            background: #ffe6e6;
+            color: #c0392b;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #e74c3c;
+            display: none;
+        }
+
+        .alert.show {
+            display: block;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        .history-section {
+            margin-top: 30px;
+        }
+
+        .history-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .history-item .timestamp {
+            color: #7f8c8d;
+            font-size: 0.9rem;
+            margin-bottom: 10px;
+        }
+
+        .history-item .text {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-style: italic;
+        }
+
+        .history-item .score {
+            font-weight: bold;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .emotion-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .emotion-label {
+            width: 100px;
+            font-weight: 500;
+            color: #2c3e50;
+        }
+
+        .emotion-progress {
+            flex: 1;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 0 15px;
+        }
+
+        .emotion-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        .emotion-score {
+            font-weight: bold;
+            color: #7f8c8d;
+            min-width: 45px;
+        }
+
+        @media (max-width: 768px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .container {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧠 Mental Health Early-Warning System</h1>
+            <p>Analyze emotions and detect early mental health risks from text</p>
+        </div>
+
+        <div class="input-section">
+            <div class="input-group">
+                <label for="thoughtText">Share your thoughts:</label>
+                <textarea 
+                    id="thoughtText" 
+                    placeholder="Write about how you're feeling today, what's on your mind, or any thoughts you'd like to analyze..."
+                ></textarea>
+            </div>
+            <button class="analyze-btn" onclick="analyzeText()">
+                Analyze My Thoughts
+            </button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Analyzing your thoughts...</p>
+        </div>
+
+        <div class="alert" id="alert"></div>
+
+        <div class="results-grid" id="results" style="display: none;">
+            <div class="result-card">
+                <h3>🎯 Well-being Index</h3>
+                <div class="wellbeing-display">
+                    <div class="wellbeing-score" id="wellbeingScore">--</div>
+                    <div class="wellbeing-label">Well-being Score</div>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <h3>📊 Emotion Breakdown</h3>
+                <div id="emotionBars"></div>
+            </div>
+        </div>
+
+        <div class="result-card" id="trendsCard" style="display: none;">
+            <h3>📈 Well-being Trends</h3>
+            <div class="chart-container">
+                <canvas id="trendsChart"></canvas>
+            </div>
+        </div>
+
+        <div class="result-card" id="historyCard" style="display: none;">
+            <h3>📝 Recent History</h3>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration
+        const NEGATIVE_EMOTIONS = new Set(["sadness", "anger", "fear", "disgust", "anxiety", "despair"]);
+        const ALERT_THRESHOLD = 40;
+        
+        // Emotion colors mapping
+        const EMOTION_COLORS = {
+            joy: '#27ae60',
+            sadness: '#3498db',
+            anger: '#e74c3c',
+            fear: '#9b59b6',
+            surprise: '#f39c12',
+            disgust: '#8e44ad',
+            love: '#e91e63',
+            anxiety: '#95a5a6',
+            despair: '#2c3e50'
+        };
+
+        let history = JSON.parse(localStorage.getItem('moodHistory') || '[]');
+        let trendsChart = null;
+
+        // Mock emotion analysis (replace with actual API call to your Python backend)
+        function mockEmotionAnalysis(text) {
+            // This simulates the BERT emotion classifier results
+            const emotions = {
+                joy: Math.random() * 0.4 + 0.1,
+                sadness: Math.random() * 0.3 + 0.05,
+                anger: Math.random() * 0.2 + 0.05,
+                fear: Math.random() * 0.25 + 0.05,
+                surprise: Math.random() * 0.3 + 0.1,
+                disgust: Math.random() * 0.15 + 0.02,
+                love: Math.random() * 0.35 + 0.1
+            };
+            
+            // Normalize to sum to 1
+            const total = Object.values(emotions).reduce((a, b) => a + b, 0);
+            Object.keys(emotions).forEach(key => {
+                emotions[key] = emotions[key] / total;
+            });
+            
+            return emotions;
+        }
+
+        function computeWellbeing(emotions) {
+            const negScore = Object.entries(emotions)
+                .filter(([label]) => NEGATIVE_EMOTIONS.has(label.toLowerCase()))
+                .reduce((sum, [, score]) => sum + score, 0);
+            
+            const clampedNegScore = Math.max(0, Math.min(1, negScore));
+            return Math.round((1 - clampedNegScore) * 100);
+        }
+
+        function analyzeText() {
+            const text = document.getElementById('thoughtText').value.trim();
+            if (!text) {
+                alert('Please enter some text to analyze.');
+                return;
+            }
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('trendsCard').style.display = 'none';
+            document.getElementById('alert').classList.remove('show');
+
+            // Simulate API delay
+            setTimeout(() => {
+                // Get emotion analysis (replace with actual API call)
+                const emotions = mockEmotionAnalysis(text);
+                const wellbeingIndex = computeWellbeing(emotions);
+
+                // Save to history
+                const entry = {
+                    timestamp: new Date().toISOString(),
+                    text: text,
+                    emotions: emotions,
+                    wellbeing: wellbeingIndex
+                };
+                
+                history.push(entry);
+                localStorage.setItem('moodHistory', JSON.stringify(history));
+
+                // Update UI
+                displayResults(wellbeingIndex, emotions);
+                updateTrendsChart();
+                updateHistory();
+
+                // Hide loading
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('results').style.display = 'grid';
+                document.getElementById('trendsCard').style.display = 'block';
+                document.getElementById('historyCard').style.display = 'block';
+
+                // Show alert if needed
+                if (wellbeingIndex < ALERT_THRESHOLD) {
+                    showAlert('Low Well-being Detected. Consider reaching out to someone you trust or a mental health professional.');
+                }
+
+                // Clear textarea
+                document.getElementById('thoughtText').value = '';
+            }, 1500);
+        }
+
+        function displayResults(wellbeingIndex, emotions) {
+            // Update wellbeing score
+            const scoreElement = document.getElementById('wellbeingScore');
+            scoreElement.textContent = wellbeingIndex;
+            
+            // Set color based on score
+            scoreElement.className = 'wellbeing-score';
+            if (wellbeingIndex >= 70) scoreElement.classList.add('high');
+            else if (wellbeingIndex >= 40) scoreElement.classList.add('medium');
+            else scoreElement.classList.add('low');
+
+            // Update emotion bars
+            const emotionBars = document.getElementById('emotionBars');
+            emotionBars.innerHTML = '';
+            
+            Object.entries(emotions)
+                .sort(([,a], [,b]) => b - a)
+                .forEach(([emotion, score]) => {
+                    const percentage = Math.round(score * 100);
+                    const color = EMOTION_COLORS[emotion] || '#95a5a6';
+                    
+                    const barHTML = `
+                        <div class="emotion-bar">
+                            <div class="emotion-label">${emotion.charAt(0).toUpperCase() + emotion.slice(1)}</div>
+                            <div class="emotion-progress">
+                                <div class="emotion-fill" style="width: ${percentage}%; background-color: ${color};"></div>
+                            </div>
+                            <div class="emotion-score">${percentage}%</div>
+                        </div>
+                    `;
+                    emotionBars.innerHTML += barHTML;
+                });
+        }
+
+        function updateTrendsChart() {
+            if (history.length === 0) return;
+
+            const ctx = document.getElementById('trendsChart').getContext('2d');
+            
+            if (trendsChart) {
+                trendsChart.destroy();
+            }
+
+            const last10Entries = history.slice(-10);
+            const labels = last10Entries.map(entry => 
+                new Date(entry.timestamp).toLocaleDateString()
+            );
+            const data = last10Entries.map(entry => entry.wellbeing);
+
+            trendsChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Well-being Index',
+                        data: data,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateHistory() {
+            const historyList = document.getElementById('historyList');
+            historyList.innerHTML = '';
+            
+            history.slice(-5).reverse().forEach(entry => {
+                const date = new Date(entry.timestamp).toLocaleString();
+                const truncatedText = entry.text.length > 100 
+                    ? entry.text.substring(0, 100) + '...' 
+                    : entry.text;
+                
+                const historyHTML = `
+                    <div class="history-item">
+                        <div class="timestamp">${date}</div>
+                        <div class="text">"${truncatedText}"</div>
+                        <div class="score">Well-being Score: ${entry.wellbeing}</div>
+                    </div>
+                `;
+                historyList.innerHTML += historyHTML;
+            });
+        }
+
+        function showAlert(message) {
+            const alertElement = document.getElementById('alert');
+            alertElement.textContent = message;
+            alertElement.classList.add('show');
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            if (history.length > 0) {
+                updateTrendsChart();
+                updateHistory();
+                document.getElementById('trendsCard').style.display = 'block';
+                document.getElementById('historyCard').style.display = 'block';
+            }
+            if (happyTips.length > 0) {
+                updateTipsDisplay();
+                document.getElementById('tipsCard').style.display = 'block';
+            }
+        };
+
+        // Allow Enter + Shift to submit
+        document.getElementById('thoughtText').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.shiftKey) {
+                e.preventDefault();
+                analyzeText();
+            }
+        });
+        let happyTips = [];
+        function updateTipsDisplay() {
+            const tipsCard = document.getElementById('tipsCard');
+            tipsCard.innerHTML = "<p>No tips available yet.</p>";
+        }
+    </script>
+</body>
+</html>
